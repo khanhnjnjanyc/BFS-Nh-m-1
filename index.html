@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Interactive BFS Simulator - Nhóm 1</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: Arial, sans-serif;
+      background: #f5f7fb;
+      margin: 0;
+      padding: 20px;
+      color: #222;
+    }
+
+    h1 {
+      text-align: center;
+      margin: 0 0 18px;
+      font-size: 28px;
+    }
+
+    h3 {
+      margin: 10px 0 8px;
+    }
+
+    .main-layout {
+      display: flex;
+      gap: 20px;
+      align-items: flex-start;
+    }
+
+    .left-panel {
+      flex: 1.1;
+      min-width: 0;
+    }
+
+    .right-panel {
+      flex: 0.9;
+      min-width: 420px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card {
+      background: #fff;
+      border: 1px solid #d6dbe6;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+      padding: 14px 16px;
+    }
+
+    canvas {
+      width: 100%;
+      max-width: 720px;
+      height: auto;
+      border: 2px solid #333;
+      background: #fff;
+      border-radius: 10px;
+      display: block;
+      margin: 0 auto;
+    }
+
+    .legend {
+      margin-top: 12px;
+      line-height: 1.9;
+      font-size: 15px;
+      text-align: center;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      margin: 4px 10px;
+    }
+
+    .legend-color {
+      display: inline-block;
+      width: 16px;
+      height: 16px;
+      border: 1px solid #000;
+      margin-right: 6px;
+    }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+      font-weight: bold;
+    }
+
+    .row-block {
+      margin-top: 10px;
+    }
+
+    label {
+      font-weight: bold;
+      margin-right: 6px;
+    }
+
+    select,
+    input[type="number"] {
+      padding: 8px 10px;
+      margin: 4px 6px 4px 0;
+      border: 1px solid #9aa4b2;
+      border-radius: 7px;
+      font-size: 14px;
+      min-width: 88px;
+    }
+
+    button {
+      padding: 10px 14px;
+      margin: 5px 6px 5px 0;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: bold;
+      background: #e9eef7;
+    }
+
+    button:hover {
+      background: #dbe5f3;
+    }
+
+    hr {
+      border: none;
+      border-top: 1px solid #e0e5ee;
+      margin: 12px 0;
+    }
+
+    #queueTable,
+    #pathTable {
+      width: 100%;
+      font-size: 15px;
+      border-collapse: collapse;
+      background: #fff;
+    }
+
+    #queueTable th, #queueTable td,
+    #pathTable th, #pathTable td {
+      border: 1px solid #555;
+      padding: 8px 10px;
+      text-align: center;
+    }
+
+    #queueTable th, #pathTable th {
+      background: #e8eef9;
+    }
+
+    #gameStatus.ready { color: #444; }
+    #gameStatus.running { color: #0b5ed7; }
+    #gameStatus.completed { color: #198754; }
+    #gameStatus.failed { color: #dc3545; }
+
+    .small-note {
+      font-size: 14px;
+      line-height: 1.5;
+      color: #444;
+    }
+
+    @media (max-width: 1100px) {
+      .main-layout {
+        flex-direction: column;
+      }
+
+      .right-panel {
+        min-width: 0;
+      }
+
+      canvas {
+        max-width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <h1>Interactive BFS Simulator - Nhóm 1</h1>
+
+  <div class="main-layout">
+    <div class="left-panel">
+      <div class="card">
+        <canvas id="graph" width="650" height="420"></canvas>
+
+        <div class="legend" id="legend">
+          <span class="legend-item">
+            <span class="legend-color" style="background: lightblue;"></span> Chưa thăm
+          </span>
+          <span class="legend-item">
+            <span class="legend-color" style="background: orange;"></span> Đang xét
+          </span>
+          <span class="legend-item">
+            <span class="legend-color" style="background: lightgreen;"></span> Đã thăm
+          </span>
+          <span class="legend-item">
+            <span class="legend-color" style="background: green;"></span> Đường đi ngắn nhất
+          </span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Thông tin mô phỏng</h3>
+        <div class="info-grid">
+          <div id="tplt">Số thành phần liên thông: </div>
+          <div id="currentStepInfo">Bước hiện tại: 0</div>
+          <div id="currentNodeInfo">Đỉnh đang xét: Chưa bắt đầu</div>
+          <div id="startNodeInfo">Đỉnh bắt đầu: Chưa xác định</div>
+          <div id="endNodeInfo">Đỉnh kết thúc: Chưa xác định</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="right-panel">
+      <div class="card">
+        <h3>Nhiệm vụ / Challenge</h3>
+        <div id="challengeText">Nhiệm vụ: Chưa chọn</div>
+        <div id="gameStatus" class="ready">Trạng thái: Ready</div>
+
+        <div class="row-block">
+          <label for="challengeSelect">Chế độ thử thách:</label>
+          <select id="challengeSelect">
+            <option value="path">Quest 1: Tìm đường đi từ start đến end</option>
+            <option value="components2">Quest 2: Tạo đồ thị có đúng 2 thành phần liên thông</option>
+            <option value="stepdemo">Quest 3: Chạy BFS từng bước và quan sát queue</option>
+            <option value="shorterpath">Quest 4: Thêm cạnh để tạo đường đi ngắn hơn</option>
+          </select>
+        </div>
+
+        <div class="row-block">
+          <button onclick="startChallenge()">Bắt đầu thử thách</button>
+          <button onclick="checkChallenge()">Kiểm tra kết quả</button>
+        </div>
+
+        <div class="small-note">
+          Gợi ý: chọn thử thách trước, sau đó thao tác trên đồ thị và dùng BFS để hoàn thành nhiệm vụ.
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Điều khiển BFS</h3>
+
+        <div class="row-block">
+          <label for="startNodeSelect">Đỉnh bắt đầu:</label>
+          <select id="startNodeSelect"></select>
+
+          <label for="targetNodeSelect">Đỉnh kết thúc:</label>
+          <select id="targetNodeSelect"></select>
+        </div>
+
+        <div class="row-block">
+          <button onclick="prepareSimulation()">Tạo mô phỏng BFS</button>
+          <button onclick="showSelectedPath()">Hiển thị đường đi</button>
+        </div>
+
+        <div class="row-block">
+          <label for="speedControl">Tốc độ chạy (ms):</label>
+          <input type="number" id="speedControl" value="1000" min="200" max="3000" step="100">
+        </div>
+
+        <div class="row-block">
+          <button onclick="startWithSelectedSpeed()">▶ Chạy</button>
+          <button onclick="stopAutoPlay()">⏸ Dừng</button>
+          <button onclick="nextStep()">⏭ Step</button>
+          <button onclick="resetGraphState()">🔄 Reset</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Chỉnh sửa đồ thị</h3>
+
+        <div class="row-block">
+          <label for="newVertexInput">Thêm đỉnh:</label>
+          <input type="number" id="newVertexInput" min="1" placeholder="VD: 6">
+          <button onclick="addVertex()">Add Vertex</button>
+        </div>
+
+        <div class="row-block">
+          <label for="deleteVertexInput">Xóa đỉnh:</label>
+          <input type="number" id="deleteVertexInput" min="1" placeholder="VD: 6">
+          <button onclick="deleteVertex()">Delete Vertex</button>
+        </div>
+
+        <hr>
+
+        <div class="row-block">
+          <label for="edgeUInput">Cạnh u:</label>
+          <input type="number" id="edgeUInput" min="1" placeholder="u">
+
+          <label for="edgeVInput">v:</label>
+          <input type="number" id="edgeVInput" min="1" placeholder="v">
+        </div>
+
+        <div class="row-block">
+          <button onclick="addEdge()">Add Edge</button>
+          <button onclick="deleteEdge()">Delete Edge</button>
+        </div>
+
+        <div class="row-block">
+          <button onclick="rebuildLayout()">Sắp xếp lại đồ thị</button>
+          <button onclick="refreshGraphStats()">Cập nhật TPLT</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Hàng đợi (Queue)</h3>
+        <table id="queueTable">
+          <tr>
+            <th>Bước</th>
+            <th>Hàng đợi</th>
+          </tr>
+        </table>
+      </div>
+
+      <div class="card">
+        <h3>Đường đi ngắn nhất</h3>
+        <table id="pathTable">
+          <tr>
+            <th>Đỉnh</th>
+            <th>Đường đi ngắn nhất từ đỉnh bắt đầu</th>
+          </tr>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
